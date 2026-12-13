@@ -1,3 +1,19 @@
+## 0.4.52
+
+- Fix: `engines.dsh` ? ??? ???? DSH-peer-?? ?????? ????????? 0.3-line (`>=0.2.0 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0`); ??????? `>=0.2.0` ? `^0.2.0-rc.1` ?? ???????? prerelease `0.3.0-rc.1`, ??????? ????????? ?? rc1 ??????????? (#280).
+- Add: ???? `test/core-range.test.mjs` ????????? `engines.dsh` ? ?????? DSH-peer ????? `semver.satisfies`.
+
+## 0.4.51
+
+### Fixed
+- `resolveInternalBaseUrl` больше не возвращает порт нашей web-инсталляции: порядок — явный `internalBaseURL`, порт из `ctx.webServer`, затем `DSH_PORT`/`PORT`; при отсутствии данных возвращается пустая строка, и вызывающий код не идёт на чужой порт (#276).
+- Пример в `/project bind` больше не содержит домашний путь разработчика (#276).
+- В `.gitignore` добавлены артефакты агентских сессий (`.commandcode/`, `fork_ctx.txt`, `issues_*.txt`, `r<digit>*.txt`), в `AGENTS.md` зафиксировано место для временных файлов (#277).
+- `lib/memory-brain.js`: русские NLU-паттерны помечены как функциональные данные, раздел «Language-neutral functional data» добавлен в `docs/design/DESIGN.md`; тест `test/no-stray-cyrillic.test.mjs` падает на любой новой кириллице в `lib/` (#278).
+
+### Tests
+- 594/594; тесты #137 переведены на новый контракт base URL (env вместо встроенного порта).
+
 # Changelog
 
 ## 0.4.50
