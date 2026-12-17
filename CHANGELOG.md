@@ -1,3 +1,7 @@
+## 0.4.54
+
+- Fix: `deploy.sh` derives the nvm node bin from the DSH service unit (matching the DSH 0.3 runtime CLI) and authenticates its healthcheck through the per-start journal token cookie; falls back to direct loopback when token auth is absent (#303).
+
 ## 0.4.53
 
 Audit fixes (#282–#301): security hardening, TMA session exchange, settings/card and state reliability, documentation and test isolation.
