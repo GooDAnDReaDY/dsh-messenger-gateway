@@ -71,7 +71,7 @@ Talk to your Harness agent from Telegram: text, voice, photos, documents, inline
 - Inbound voice → STT (`dsh-voice`), photos → vision (`dsh-vision-bridge`)
 - Optional TTS replies (`dsh-tts`); mp3 is converted to OGG/Opus via `ffmpeg` for Telegram voice notes
 
-Discord and Slack adapters are available as outbound transports (Webhooks or Bot REST APIs). They are **send-only** (#236): there is no inbound path, so interactive features (`messenger_ask`, approval cards) are unavailable there and `/status` labels these adapters as send-only. Telegram is the only bidirectional transport.
+Discord and Slack adapters are available as outbound transports (Webhooks or Bot REST APIs). They are **send-only** (#236): there is no inbound path, so interactive features (`messenger_ask`, approval cards) are unavailable there and `/status` labels these adapters as send-only. Telegram is the only bidirectional transport. Discord delivers file attachments via webhook or Bot API; Slack is text-only and rejects `files` with a clear error.
 
 ## Install
 
@@ -150,8 +150,8 @@ The command surface is driven by a single registry (`COMMAND_REGISTRY` in `lib/c
 ## Multi-Transport Support (Discord & Slack)
 
 In addition to Telegram, outbound messages can be dispatched to Discord and Slack via Webhooks or Bot APIs:
-- **Discord:** set `discord.enabled: true`, provide either `webhookUrl` or `botToken`. Target channels via `chatId: "<channel_id>"`.
-- **Slack:** set `slack.enabled: true`, provide either `webhookUrl` or `botToken`. Target channels via `chatId: "<channel_id>"` or threads via `threadId: "<thread_ts>"`.
+- **Discord:** set `discord.enabled: true`, provide either `webhookUrl` or `botToken`. Target channels via `chatId: "<channel_id>"`. File attachments are delivered through webhook or Bot API.
+- **Slack:** set `slack.enabled: true`, provide either `webhookUrl` or `botToken`. Target channels via `chatId: "<channel_id>"` or threads via `threadId: "<thread_ts>"`. Text only; a request with `files` is rejected with an explicit error.
 
 > **Send-only transports (#236):** Discord and Slack have no inbound path (no interactions endpoint / events API), so they deliver notifications and replies but cannot receive button clicks. `messenger_ask` and approval cards are not offered on these transports (requests fail fast), and `/status` + the web dashboard label them as `send-only`.
 
@@ -167,28 +167,29 @@ In addition to Telegram, outbound messages can be dispatched to Discord and Slac
 - `allowlistMode`: `closed` (default) or `open` — **closed** refuses every unknown user (fail-closed): a fresh install admits nobody until the admin approves a pairing code (`/start` → approve in the settings card); **open** admits all users when the allowlist is empty — enable it explicitly only for public assistant bots, the settings card and `/status` surface the exposure
 - `security.trustProxy`: `false` (default) — loopback-trusted requests must carry a pinned `localhost` / `127.0.0.1` / `[::1]` Host (DNS rebinding defense). Enable only behind a trusted local reverse proxy that rewrites the Host header
 - `/get` and `/files` require allowlisted users and never serve hidden (dot) files
-- `telegram.proxyUrl` is a secret: the settings API returns only a masked value and an empty field keeps the configured proxy
+- `telegram.proxyUrl` is a secret: the settings API returns only a masked value and an empty field keeps the configured proxy; proxy parse errors and logs are credential-redacted
+- `discord.webhookUrl` and `slack.webhookUrl` are treated as secrets too: `/status`/`/config` return only configured flags plus a masked origin, and the settings card edits them as write-only fields
 - Inbound archives are extraction-capped (per-entry and per-archive budget verified against actual bytes — a lying ZIP header cannot balloon the heap)
 - Mini App artifacts are chat-scoped: a Telegram user sees only artifacts produced in their own chat; allowlisted admins see all
-- Mini App sign-in is hardened: `auth_date` required, 1h acceptance window, one-time `query_id` (replays rejected); `initData` in URL query is not accepted — the Mini App must send it via the `Authorization: tma` header
+- Mini App sign-in is hardened: `auth_date` required, 1h acceptance window, one-time `initData` exchange for a short-lived session token (raw initData replay rejected); `initData` in URL query is not accepted — the Mini App sends it via `Authorization: tma` for `GET /webapp/api/auth`, then uses `Authorization: Bearer <sessionToken>`; read API is GET-only, dashboard fetches carry timeouts, and the page loads the official `https://telegram.org/js/telegram-web-app.js` script
 - HITL approvals are fail-closed by default: in `mutations` sensitivity every tool that is not recognizably read-only (including network, send and MCP tools) asks for confirmation; a chat without a target refuses unconfirmed actions
 - Delivered updates are deduplicated across polling and webhook transports and the poll offset survives restarts — commands never execute twice
-- Artifact SVG entering the dashboard store is sanitized (script blocks, event handlers and `javascript:` URLs stripped)
+- Artifact SVG entering the dashboard store is sanitized tag-by-tag (script/style/foreignObject/iframe removed, event handlers stripped regardless of separator, entity-obfuscated `javascript:`/`data:` URLs neutralized) and artifact ids are escaped in the dashboard HTML
 - Pending interactive asks are bounded (200 concurrent) and the ask timeout is clamped to 10 minutes
-- Long replies are chunked by raw markdown (fence-aware) so no HTML tag is ever cut at a message boundary; `/voice summary` and `/keyboard` persist through the settings writer
+- Long replies are chunked by raw markdown (fence-aware, closing/reopening oversized code blocks) so each Telegram chunk stays within 4096 after formatting; `/voice summary` and `/keyboard` persist through the settings writer
 - `telegram.apiRoot` with plain `http` is only accepted for loopback hosts (a local Bot API server); the webhook URL is logged without its secret path
 - `webhooks.enabled: false` removes the messenger write routes entirely; GET `/update` and `/messenger` require trusted callers
 - `webAppEnabled: false` takes the whole Mini App surface down (dashboard and every `/api/*` answer 404) and clears the menu button
-- The outbox queue (alerts, cron, autonomous messages) is multi-writer safe: all mutations take an exclusive lock and reload on-disk state, so two gateway processes sharing a home neither lose nor duplicate jobs; DLQ alerts bypass the queue and are rate-limited per chat
+- The outbox queue (alerts, cron, autonomous messages) is multi-writer safe: all mutations (`enqueue`, `flush`, `retryDlq`, `clearDlq`) take an exclusive lock and reload on-disk state, so two gateway processes sharing a home neither lose nor duplicate jobs; DLQ alerts bypass the queue and are rate-limited per chat
 - Note: turn replies to the user are streamed directly and are not covered by the outbox retry guarantee (by design — streaming edits cannot be replayed)
 - Inline keyboard `replyMarkup` sent via `/messenger/send` is schema-validated (button text/actions, sizes) before delivery
-- All state files (pairing, outbox, voice prefs) are written with `0600` permissions inside `0700` directories
-- State persistence is durable and versioned: every write is fsynced before the rename (directory fsynced after), each save keeps a `.bak` of the previous good version, files carry a `schemaVersion` with migrations from legacy formats, and a corrupted file is preserved as `.corrupt-<ts>` and recovered from `.bak` — pairing never silently wipes access (fail-closed with an explicit error)
-- Config sync is granular: changes that do not touch the transport slice (tokens, proxy, Bot API root, poll/webhook mode, adapter enablement, session scope) are applied live on the running gateway — active dialogs, streaming replies, pending asks and the Telegram polling offset survive a settings save; only transport changes recreate the gateway, and recreation is serialized (single-flight)
+- All state files (pairing, session-owners, outbox, scheduled, topic-workspaces, voice prefs) are written with `0600` permissions inside `0700` directories
+- State persistence is durable and versioned: every write is fsynced before the rename (directory fsynced after), each save keeps a `.bak` of the previous good version, files carry a `schemaVersion` with migrations from legacy formats, a corrupted file is preserved as `.corrupt-<ts>` and recovered from `.bak` (a missing main file after a crash is also self-healed from `.bak`); pairing never silently wipes access (fail-closed with an explicit error)
+- Config sync is granular: changes that do not touch the transport slice (tokens, proxy, Bot API root, poll/webhook mode, adapter enablement, session scope, long-poll timeout) recreate the gateway serially; safe changes (`media`, `mediaGroupDebounceMs`, `webAppUrl`/`webAppEnabled`, `commands`, allowlist, quick actions, agent/tts/memory) are applied live — `setMyCommands` and the Mini App menu button are re-synced when needed
 - Hot path stays async: cwd resolution is cached (10 s TTL) so inbound messages never run synchronous `stat`/`realpath` (matters on network filesystems), outbox persistence batches enqueue bursts into one debounced write and is forced out on `stop()`; the plugin also loads cleanly into profiles without a webServer service (routes are skipped with a warning), and a reload/dispose never leaves a stopped gateway reachable
 - `/mute` (per chat) stops ALL outbound delivery to that chat — notify bridge, `messenger.send`, HTTP sends, cron prompts and forum mirroring report `{ok, muted}` and skip delivery; the interactive turn conversation is unaffected, and the dashboard shows real outbox/DLQ counters
-- The settings card is generated from the config schema: every setting is visible and editable (the advanced section covers allowlist mode, bot language, approval sensitivity, streaming, Mini App, cost footer, budget alerts, forum mirror and memory injection), secrets are only reported as configured-flags and never returned to the browser
-- `sessionList`: `true` (default) — enables `/sessions` and `/resume` commands in chat
+- The settings card is schema-backed: every top-level section (`enabled`, `defaultLocale`, `internalBaseURL`, `security`, `telegram`, `discord`, `slack`, `webhooks`, `agent`, `media`, `tts`, `memory`) is drafted and saved, and the advanced section covers allowlist mode, bot language, approval sensitivity, streaming, Mini App, cost footer, budget alerts, forum mirror, memory, webhooks, `security.trustProxy` and internal base URL. Secret fields (`role('secret')`) are write-only/configured-flags (proxy and Discord/Slack webhook URLs also expose only a masked label) and are never returned to the browser. Profile-only fine-tuning such as `alerts`/`notifyBridge` tuning, `homes`/`commands` arrays and `memory.tokenEnv` remain in the profile/commands (`/setalert`, `/home`, `/memory`).
+- `sessionList`: `true` (default) — enables `/sessions` and `/resume` commands in chat (scoped to sessions owned by the current chat/user)
 - `sessionTitleFromChat`: `false` (default) — name each new session after its originating chat (`TG · @user`, `TG · Group › topic N`) instead of generic generated titles
 - `voiceMode`: `mirror` / `always` / `off` — when to speak replies (also `/voice`)
 - `tts.enabled` / `tts.maxChars` — TTS gate and length cap

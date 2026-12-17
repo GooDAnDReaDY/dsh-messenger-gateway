@@ -1,3 +1,28 @@
+## 0.4.53
+
+Audit fixes (#282–#301): security hardening, TMA session exchange, settings/card and state reliability, documentation and test isolation.
+
+### Fixed
+- TMA auth now exchanges the one-time `initData` for a short-lived session token; dashboard requests reuse the token while raw `initData` replay is still rejected (#282).
+- Updater loopback gate uses the pinned Host/Origin list; `isLoopback` validates real IP octets instead of a `127.` string prefix (#283).
+- Tests run with an isolated temporary `DSH_HOME`; `verify-dsh-load` also isolates its state and a guard test protects real `~/.dsh` (#284).
+- Settings card preserves `agent.sessionList` and `agent.sessionTitleFromChat` on save (#285).
+- Markdown chunking keeps oversized fenced code blocks within Telegram's 4096 limit with balanced fences and hard-splits long code lines (#286).
+- Messenger write routes enforce same-origin `Origin`/`Referer` in the session-auth path, matching the settings gate (#287).
+- `/sessions` and `/resume` are scoped to the owning chat/user via a persistent session-owner map; shared-topic reuse is blocked (#288).
+- Outbox `retryDlq`/`clearDlq` reload the on-disk queue under the lock, restoring the multi-writer guarantee (#289).
+- Live config applies `mediaGroupDebounceMs`, `media`, `webAppUrl`/menu button and re-registers commands; `pollTimeoutSeconds` is now in the transport signature (#290).
+- Proxy parse errors and diagnostics redact credentials; Discord/Slack webhook URLs are treated as secrets with configured/masked projection and write-only card inputs (#291, #292).
+- SVG sanitizer is tag-based and blocks slash-separated handlers, entity-obfuscated URLs and dangerous elements; artifact ids are escaped in dashboard HTML (#293).
+- State reads self-heal a missing main file from `.bak`; failed sync writes remove temp files (#294).
+- `/forget` only deletes memories resolved from the user's own list and sends the user scope (#295).
+- Model rate lookup uses exact/longest key matching (`gpt-4o-mini` no longer gets `gpt-4o` rates) (#296).
+- README.ru/zh rewritten to match current commands/config/security; docs-parity checks all three READMEs (#297).
+- Settings card exposes webhooks, `security.trustProxy`, `internalBaseURL` and status controls; dead locale keys removed (#298).
+- Tests replaced local replicas with real Gateway/forum-mirror/webhook/events paths; forum mirror strips `<think>` blocks (#299).
+- Discord webhook sends file attachments; Slack rejects files explicitly (#300).
+- Mini App read API is GET-only, dashboard fetches have timeouts, and the external Telegram script is documented (#301).
+
 ## 0.4.52
 
 - Fix: `engines.dsh` ? ??? ???? DSH-peer-?? ?????? ????????? 0.3-line (`>=0.2.0 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0`); ??????? `>=0.2.0` ? `^0.2.0-rc.1` ?? ???????? prerelease `0.3.0-rc.1`, ??????? ????????? ?? rc1 ??????????? (#280).

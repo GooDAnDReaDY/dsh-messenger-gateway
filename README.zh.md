@@ -1,97 +1,170 @@
 # 📦 @goodandready/dsh-messenger-gateway
 
-<div align="center">
-
-<h3>DeepSeek Harness Telegram 专属网关（支持交互按钮调度、论坛话题隔离与语音条回复）</h3>
-
 <p align="center">
-  <a href="https://www.npmjs.com/package/@goodandready/dsh-messenger-gateway"><img src="https://img.shields.io/npm/v/@goodandready/dsh-messenger-gateway.svg?style=for-the-badge&color=6366f1&labelColor=1e1b4b" alt="npm version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-10b981.svg?style=for-the-badge&color=10b981&labelColor=064e3b" alt="license"></a>
-  <a href="https://github.com/topics/dsh-plugin"><img src="https://img.shields.io/badge/DSH-Plugin-8b5cf6.svg?style=for-the-badge&labelColor=2e1065" alt="DSH Plugin"></a>
-  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node-20%2B-f59e0b.svg?style=for-the-badge&labelColor=451a03" alt="Node version"></a>
+  <a href="https://www.npmjs.com/package/@goodandready/dsh-messenger-gateway"><img src="https://img.shields.io/npm/v/@goodandready/dsh-messenger-gateway.svg?style=flat-square" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg?style=flat-square" alt="license"></a>
+  <a href="https://github.com/topics/dsh-plugin"><img src="https://img.shields.io/badge/DSH-Plugin-blue.svg?style=flat-square" alt="DSH Plugin"></a>
 </p>
 
 <p align="center">
-  <a href="https://goodandready.app/"><img src="https://img.shields.io/badge/作者全部项目-goodandready.app-ff4500.svg?style=for-the-badge&logo=rocket&logoColor=white&labelColor=1a1a2e" alt="作者全部项目"></a>
+  <a href="README.md">🇬🇧 English</a> •
+  <a href="README.ru.md">🇷🇺 Русский</a> •
+  <a href="README.zh.md">🇨🇳 中文</a>
 </p>
-
-<p align="center">
-  <a href="README.md"><b>🇬🇧 English</b></a> •
-  <a href="README.ru.md"><b>🇷🇺 Русский</b></a> •
-  <a href="README.zh.md"><b>🇨🇳 中文说明</b></a>
-</p>
-
-<table align="center">
-  <tr>
-    <td align="center">
-      ⭐ <strong>如果您喜欢这个插件，请在 GitHub 上为它点亮 Star</strong> — 这能让我知道插件对您有用，并鼓励我继续开发和维护它。
-      <br><br>
-      🐛 <strong>如果您发现 Bug 或希望增加功能</strong>，请使用任意语言在 GitHub 上提交 Issue — 我会评估您的建议，并在后续版本中实现有价值的改进。
-    </td>
-  </tr>
-</table>
-
-</div>
 
 ---
 
-## ⚡ 插件概览
+## ⚡ 概览
 
-**`dsh-messenger-gateway`** 为 **DeepSeek Harness** 智能体提供企业级 Telegram 接入桥梁。
+**`dsh-messenger-gateway`** 是 **DeepSeek Harness (DSH)** 与外部即时通讯工具之间的双向消息网关。Telegram 是完整的双向通道：文本、语音、图片、文档、内联按钮、论坛话题、steer/follow-up、操作授权以及 Mini App 面板。Discord 和 Slack 为 **send-only** 出站通道。
 
-除常规对话转发外，本插件全面打通了智能体深度交互能力：**问答交互式内联按钮 (Inline Keyboard)**、**Telegram 论坛话题 (Forum Topics) 独立会话隔离**、**代理连接支持 (HTTP/HTTPS/SOCKS5 与自定义 apiRoot)**、**单用户工作区目录安全隔离**、**6 位配对码鉴权防护**以及**语音条朗读回复 (TTS)**。
+## 功能
 
-```mermaid
-graph LR
-    subgraph TelegramClient [Telegram 客户端 / 群组 / 话题]
-        User[👤 用户 / 论坛话题] --> TG[Telegram Bot API 轮询 / Webhook]
-    end
+- Telegram long-poll 或 webhook（支持动态更新 webhook 路径）。
+- Telegram Bot API 代理：HTTP、HTTPS、SOCKS5（含 `socks5h://`），支持 `TELEGRAM_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` / `NO_PROXY` 环境变量。
+- 自定义 `telegram.apiRoot`（本地 Bot API 或反向代理；明文 `http` 仅允许 loopback）。
+- 白名单 + 配对码（默认 `allowlistMode: closed`，fail-closed；配对码为 8 位）。
+- `/sessions` 与 `/resume <n|id>` 会话切换，仅限当前聊天/用户的会话。
+- 会话隔离：`agent.sessionScope`（`user` 或 `chat`）、Telegram 论坛话题、`sessionTitleFromChat`。
+- 多通道：Telegram（双向）、Discord 和 Slack（send-only；Discord 支持 webhook/Bot API 文件附件，Slack 仅文本，文件会被明确拒绝）。
+- `messenger_ask` 交互提问（单选/多选、分页）。
+- Mermaid/图表 SVG/PNG 预览和表格格式化。
+- 角色/人格（`/role`、`/bind`、`/preset`），工具与技能（`/skills`、`/tools`）。
+- 历史导出（`/export`）、回退（`/rewind`）、分支（`/fork`）。
+- 工作区文件管理（`/files`、`/get`），带路径穿越和隐藏文件保护。
+- 管理员告警（`/setalert`、`/alert`）。
+- 提醒和定时任务（`/remind`、`/cron`），持久化调度器。
+- 入站 webhook 事件（`POST /dsh-messenger-gateway/events`），强制密钥校验。
+- Outbox 重试与 DLQ，多写入者文件锁和重启恢复。
+- HITL 操作授权（fail-closed），内联 Approve / Reject / Steer / Allow Session 按钮。
+- Telegram Mini App (TMA)：artifact 面板、状态、outbox 重试；`initData` 换取短期 session token；artifact 按聊天隔离。
+- Notify bridge：Web 会话事件转发到 Telegram home。
+- 语音：`dsh-voice` 入站转写、`dsh-vision-bridge` 图片理解、`dsh-tts` 语音回复（非 Opus 音频用 `ffmpeg` 转为 OGG/Opus）。
+- 用户记忆：`dsh-memory-brain`（`/memory`、`/forget`，所有操作限定 `user:<id>`）。
+- Token 与费用统计（`/cost`、`telegram.costFooter`、`telegram.budgetAlertThresholdUsd`）。
+- `/mute` / `/unmute`：停止该聊天的全部出站投递。
 
-    subgraph GatewayCore [网关调度核心]
-        TG --> Auth{配对码与权限校验}
-        Auth -->|已配对用户| Router{话题与目录路由器}
-        Router --> Home[独立工作目录: /homes/user_id]
-        Home --> Thread[DSH 隔离会话上下文]
-    end
-
-    subgraph AgentLoop [DSH 智能体执行流]
-        Thread --> Agent[智能体逻辑流]
-        Agent -->|ask_question 工具调用| Ask[Telegram 原生内联交互按钮]
-        Agent -->|语音回复合成| TTS[TTS 语音条消息下发]
-    end
-
-    subgraph Feedback [交互下发]
-        Ask --> TG
-        TTS --> TG
-    end
-
-    style TelegramClient fill:#1e1e2e,stroke:#89b4fa,stroke-width:2px,color:#cdd6f4
-    style GatewayCore fill:#181825,stroke:#cba6f7,stroke-width:2px,color:#cdd6f4
-    style AgentLoop fill:#11111b,stroke:#a6e3a1,stroke-width:2px,color:#cdd6f4
-    style Feedback fill:#181825,stroke:#f38ba8,stroke-width:2px,color:#cdd6f4
-```
-
----
-
-## 📦 安装指南
+## 安装
 
 ```bash
 dsh plugin --profile web add @goodandready/dsh-messenger-gateway
 ```
 
----
+打开 **Settings → Plugins → Messenger gateway**，启用 Telegram 并填写 BotFather token（只写字段；留空保持现有 token），再设置白名单或使用配对。
 
-## 🔐 安全默认值
+### 可选配套插件（同一 profile）
 
-- **默认关闭白名单模式（`allowlistMode: closed`，fail-closed）**：全新安装不会响应任何用户，直到管理员批准配对码；`open` 模式（空列表时放行所有人）必须显式开启，仅适用于公共助手机器人；
-- `/get` 与 `/files` 命令仅对白名单用户可用，且永远不会返回隐藏文件（dotfiles，如 `.env`）；
-- 本地回环请求只接受固定的 Host（`localhost` / `127.0.0.1` / `[::1]`）— 防 DNS Rebinding；如需在受信任的本地反向代理后使用，可显式开启 `security.trustProxy`。
-- 持久化状态：写入先 fsync 再原子重命名，文件带 `schemaVersion`（旧格式自动迁移），每次保存保留 `.bak`，损坏文件以 `.corrupt-*` 保留并可从 `.bak` 恢复——绝不静默清空访问（fail-closed + 显式错误）；
-- 设置卡片由配置 schema 生成：所有设置均可见可编辑（高级区含白名单模式、机器人语言、审批灵敏度、流式回复、Mini App、成本页脚、预算告警、论坛镜像与记忆注入）；机密只以「已配置」标志形式报告，绝不返回浏览器；`/mute` 停止向该聊天的所有出站投递（notify bridge、messenger.send、HTTP、cron、论坛镜像），不影响实时对话；
-- 热路径全异步：cwd 解析带 10 秒缓存，入站消息不再执行同步 stat/realpath（网络文件系统尤其重要）；outbox 持久化按突发批量合并写入，stop() 时强制落盘；无 webServer 服务的环境也能加载插件（路由跳过并告警），reload/dispose 后不会残留已停止的 gateway；
+| 插件 | 作用 |
+|------|------|
+| `@goodandready/dsh-voice` | 转写入站语音 |
+| `@goodandready/dsh-tts` | 合成语音回复 |
+| `@goodandready/dsh-vision-bridge` | 描述入站图片 |
 
----
+它们不是本包的 npm 依赖，需要单独安装。
 
-## 📄 开源协议
+### 语音消息
 
-MIT © [GooDAnDReaDY](https://github.com/GooDAnDReaDY)
+使用 Telegram `sendVoice`。若 TTS 返回 MP3 或其他非 Opus 音频，网关调用 `ffmpeg`（`libopus`）生成 OGG；若 `ffmpeg` 不可用或失败，则作为普通音频文件发送。
+
+## 命令（Telegram）
+
+命令列表来自统一注册表 `COMMAND_REGISTRY`（`lib/commands.js`）；`/help` 和 Telegram 自动补全均由它生成。
+
+| 命令 | 说明 |
+|------|------|
+| `/help` | 显示帮助 |
+| `/new` | 新建会话 |
+| `/sessions` | 列出当前聊天最近的会话 |
+| `/resume <n\|id>` | 切换到当前聊天的会话 |
+| `/stop` | 中断当前回复 |
+| `/model [list\|<prov> <mod>]` | 选择模型 |
+| `/role [name]` | 切换角色/人格 |
+| `/bind [role]` | 为聊天/话题绑定人格 |
+| `/preset [name]` | 为聊天/话题绑定预设 |
+| `/lang [en\|zh]` | 机器人消息语言 |
+| `/rewind [N]` | 回退最近 N 轮 |
+| `/fork` | 分支会话 |
+| `/export` | 导出历史为 Markdown |
+| `/skills` | 列出工具与技能 |
+| `/tools` | 列出当前工具 |
+| `/project` | 绑定话题工作目录（`/project bind <path>`） |
+| `/memory [add <fact>]` | 查看/添加用户记忆 |
+| `/forget <id\|all>` | 删除用户记忆 |
+| `/outbox [retry\|clear]` | outbox 队列与 DLQ |
+| `/cost` | 会话 token 与费用估算 |
+| `/cwd` | 当前工作目录 |
+| `/files [dir]` | 工作区文件浏览 |
+| `/get <path>` | 下载工作区文件 |
+| `/remind <time> <text>` | 设置提醒（例：`/remind 15m 调用客户`） |
+| `/cron` | 周期性自主任务 |
+| `/topic <name>` | 创建独立会话的论坛话题 |
+| `/status` | 网关和模型状态 |
+| `/top` | 进程资源、运行时间、聊天数 |
+| `/app`, `/dashboard` | 打开 Mini App 面板 |
+| `/keyboard on\|off` | 快捷操作键盘 |
+| `/voice on\|off` | 用户的语音回复开关 |
+| `/tts on\|off\|status` | 当前聊天的语音合成 |
+| `/mute` / `/unmute` | 关闭/开启该聊天的投递 |
+| `/update [now]` | 检查或安装插件更新 |
+| `/start` | 欢迎并连接 |
+| `/whoami` | 你的 Telegram 用户 ID |
+| `/pair CODE` | 批准配对码 |
+| `/sethome [name]` | 将当前聊天/话题设为命名 home |
+| `/home` | 列出 home 频道 |
+| `/setalert` | 设置告警频道 |
+| `/alert [test]` | 告警频道状态/测试 |
+
+## Multi-Transport（Discord 与 Slack）
+
+- **Discord：** `discord.enabled: true`，提供 `webhookUrl` 或 `botToken`；目标频道用 `chatId`，webhook 模式可用 `default`/`webhook`。webhook 与 Bot API 均支持附件。
+- **Slack：** `slack.enabled: true`，提供 `webhookUrl` 或 `botToken`；目标频道用 `chatId`，线程用 `threadId`。仅支持文本，带 `files` 的请求会返回明确错误。
+
+> **Send-only (#236)：** Discord/Slack 没有入站路径，`messenger_ask` 与审批卡片不可用；`/status` 与面板会标记为 `send-only`。
+
+## Agent 工具与 HTTP
+
+- 工具：`messenger_ask`，通过内联按钮向用户提问并把结果返回给 agent。
+- HTTP（webhooks 启用时）：`/messenger/send`、`/messenger/ask`、`/messenger/progress`、`/events`。
+- Cordis 服务：`ctx.messenger`。
+
+## 配置与安全说明
+
+- `sessionScope`：`user`（默认）或 `chat`；`/sessions` 和 `/resume` 按会话所有者隔离。
+- `allowlistMode`：`closed`（默认，fail-closed）或 `open`（空名单时允许所有人，仅用于公共机器人）。
+- `security.trustProxy` 默认 `false`；仅在可信的本地反向代理后开启。Loopback 请求要求固定 Host（`localhost` / `127.0.0.1` / `[::1]`），拒绝 `127.*.evil` 等 DNS-rebinding 域名，包括 `POST /update`。
+- `/get` 与 `/files` 需要白名单且拒绝隐藏文件；`agent.cwd` 经过 symlink/path traversal 防护。
+- `telegram.proxyUrl`、`discord.webhookUrl`、`slack.webhookUrl`、各 token 和 `webhooks.secret` 均为密钥：`/status` 与 `/config` 只返回 `*Configured` 标志和掩码，留空保存保持原值；代理解析错误也会屏蔽凭据。
+- 压缩包按实际解压字节限额（不信任 ZIP 头声明）；docx 解压上限 16 MB。
+- Mini App：`initData` 经 HMAC 校验，必须有 `auth_date`，1 小时有效期，并一次性换取 session token（重复原始 `initData` 会被拒绝）；不接受 URL 中的 `initData`。artifact 只对所属聊天可见（白名单管理员可见全部）。读 API 仅接受 GET，页面请求带超时。页面加载官方脚本 `https://telegram.org/js/telegram-web-app.js`（Telegram 必需的外部资源）。
+- HITL 审批默认 fail-closed：`mutations` 模式下除可识别的只读白名单工具外均需确认；没有聊天目标时直接拒绝。
+- Telegram 更新在 poll/webhook 间共享去重；offset 跨重启持久化且静默保存。
+- SVG artifact 会清理脚本、事件属性、`javascript:`/实体编码 URL、`foreignObject`/`iframe`，并在 HTML 中转义 artifact ID。
+- 并发 `ask` 上限 200，超时上限 10 分钟。
+- 长回复按原始 Markdown 分块（感知 ``` 代码块），保证每个 Telegram 分块 ≤ 4096 且标签闭合。
+- `telegram.apiRoot` 的明文 `http` 仅允许 loopback；webhook URL 日志隐藏秘密路径。
+- `webhooks.enabled: false` 时 `/messenger/*` 和 `/events` 返回 404；`webAppEnabled: false` 时整个 Mini App 返回 404 并清除菜单按钮。
+- Outbox：`enqueue`、`flush`、`retryDlq`、`clearDlq` 均在锁内重新读取磁盘；DLQ 告警绕过队列并按聊天限频。用户回复直接流式发送，不在 outbox 重试保证内。
+- `/messenger/send` 的 `replyMarkup` 按 Telegram inline keyboard 约束校验。
+- 状态文件（pairing、session-owners、outbox、scheduled、topic-workspaces、voice-prefs、personas、muted、chat-tts、telegram-offset）原子写入（fsync + rename），保留 `.bak`、`schemaVersion` 与迁移；损坏文件保存为 `.corrupt-*` 并可从 `.bak` 恢复（包括主文件缺失场景）。
+- 配置应用分粒度：`pollTimeoutSeconds` 与传输字段会重建 gateway；`media`、`mediaGroupDebounceMs`、`webAppUrl`/`webAppEnabled`、`commands` 等安全选项热更新（同步 `setMyCommands` 与菜单按钮）。
+- `/mute` 停止该聊天的所有出站投递（notify bridge、`messenger.send`、HTTP、cron、forum mirror），不影响交互对话。
+- 设置卡片基于 schema：所有顶层 section（`enabled`、`defaultLocale`、`internalBaseURL`、`security`、`telegram`、`discord`、`slack`、`webhooks`、`agent`、`media`、`tts`、`memory`）均可编辑保存，高级区包含 webhooks、`security.trustProxy`、状态指示等。密钥为只写；`alerts`/`notifyBridge` 细项、`homes`/`commands` 数组、`memory.tokenEnv` 通过 profile/命令配置（`/setalert`、`/home`、`/memory`）。
+- `sessionList`: `true` 启用 `/sessions` 和 `/resume`。
+- `sessionTitleFromChat`: `false` 时使用生成标题；开启后按聊天命名（`TG · @user`、`TG · Group › topic N`）。
+- `voiceMode`: `mirror` / `always` / `off`；`tts.enabled` / `tts.maxChars`；`notifyBridge`；`memory`。
+
+## Client UI
+
+- 注册 `plugins.item`、`plugins.row.config` 与兼容的 `settings.plugin.item` 插槽。
+- 设置快照状态为 `loading` / `unavailable` / `ready`；不可用时不渲染表单并显示警告。
+- `en`/`zh` 词典在 `ctx.effect` 中注册，重复注册会被安全处理。
+
+## 环境要求
+
+- DeepSeek Harness web（或兼容 profile）。
+- 与 Harness 安装匹配的 Node.js。
+- 从非 Opus TTS 生成语音消息时可选安装 `ffmpeg`。
+
+## 许可证
+
+MIT © GooDAnDReaDY
