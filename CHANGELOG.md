@@ -1,3 +1,8 @@
+## 0.4.56 (2026-12-22)
+
+### Fixed
+- `/dsh-messenger-gateway/webapp` and Telegram webhook declare `auth: 'anonymous'` for DSH 0.3 (#309, #310).
+
 ## 0.4.55 (2026-12-19)
 
 - DSH 0.3 Desktop (#305): one-click updater and status route honor the admitted owner Peer from DSH 0.3 WebServer for shell-forwarded requests; legacy checks remain.
