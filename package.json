@@ -1,6 +1,6 @@
 {
   "name": "@goodandready/dsh-messenger-gateway",
-  "version": "0.4.57",
+  "version": "0.4.58",
   "description": "Telegram messenger bridge for DeepSeek Harness: sessions, steer, homes, inline asks, notify bridge, and optional TTS voice notes.",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,9 @@
     "README.md",
     "README.ru.md",
     "README.zh.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md"
   ],
   "keywords": [
     "dsh",
@@ -29,7 +31,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GooDAnDReaDY/dsh-messenger-gateway.git"
+    "url": "https://github.com/GooDAnDReaDY/dsh-messenger-gateway.git"
   },
   "homepage": "https://github.com/GooDAnDReaDY/dsh-messenger-gateway#readme",
   "scripts": {
@@ -40,7 +42,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "smoke:http": "node scripts/smoke-http.mjs",
-    "pack:check": "node scripts/pack-check.mjs"
+    "pack:check": "node scripts/pack-check.mjs",
+    "check:self": "node scripts/dsh-plugin-check.mjs --root ."
   },
   "dsh": {
     "bundle": {
@@ -56,7 +59,8 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+    "dsh": ">=0.2.0 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0",
+    "node": ">=22"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
