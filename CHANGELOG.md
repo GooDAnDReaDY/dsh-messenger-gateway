@@ -1,3 +1,9 @@
+## 0.4.59 (2026-12-27)
+
+### Compatibility
+- DSH `0.4.0-rc.1`: `engines.dsh` and DSH `@deepseek-ai/dsh-*` peer ranges extended with `>=0.4.0-rc.1 <0.5.0-0` while preserving 0.2/0.3 support (#316).
+- Verified DSH 0.4 runtime/UI contracts and added semver regression coverage.
+
 ## 0.4.58 (2026-12-24)
 
 ### Added
@@ -463,7 +469,8 @@ esolveWebAppUrl() resolution and derivation in 	est/webapp.test.mjs.
 ### Features & Usability
 - **Telegram Mini App (TMA) Dashboard for Artifacts, Kanban & Gateway Status (lib/webapp.js, lib/adapters/telegram.js, lib/artifacts.js, lib/gateway-commands.js, lib/config.js, #150):**
   - Lightweight mobile web UI mounted under /dsh-messenger-gateway/webapp styled with native Telegram CSS theme variables (--tg-theme-*).
-  - Cryptographic HMAC-SHA256 validation of window.Telegram.WebApp.initData with secret key derived from bot token (WebAppData), freshness checking of uth_date, and user access verification (alidateTelegramWebAppData).
+  - Cryptographic HMAC-SHA256 validation of window.Telegram.WebApp.initData with secret key derived from bot token (WebAppData), freshness checking of uth_date, and user access verification (
+alidateTelegramWebAppData).
   - In-memory ring buffer store createArtifactStore capturing generated Mermaid diagrams, charts, and tables with deep-linking #artifact=<id> support.
   - Fullscreen artifact viewer with zoomable/pannable SVG rendering, syntax-highlighted code inspection, and one-tap copy button.
   - Live host health and adapter status dashboard: uptime, message counters, active chats, and Outbox DLQ monitoring with quick retry action.

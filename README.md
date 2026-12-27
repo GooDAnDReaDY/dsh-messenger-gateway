@@ -213,3 +213,5 @@ In addition to Telegram, outbound messages can be dispatched to Discord and Slac
 ## License
 
 MIT
+
+- DeepSeek Harness (`dsh`), `engines.dsh`: `>=0.2.0 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0`.
